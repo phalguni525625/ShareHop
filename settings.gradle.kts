@@ -3,7 +3,6 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
-        // Mirrors for resilience against upstream outages
         maven("https://mirrors.tuna.tsinghua.edu.cn/maven-central/")
         maven("https://maven.aliyun.com/repository/central/")
     }
