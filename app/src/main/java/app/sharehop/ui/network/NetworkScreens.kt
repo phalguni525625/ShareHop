@@ -70,7 +70,7 @@ fun NetworkScreen(onOpen: (fsId: String, dirId: String, title: String) -> Unit, 
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { onEdit(0) }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Add server") }) },
     ) { pad ->
         Column(Modifier.padding(pad)) {
-            if (!online) Surface(color = MaterialTheme.colorScheme.errorContainer) { Text("Offline — connect to Wi-Fi to reach your servers.", Modifier.fillMaxWidth().padding(12.dp)) }
+            if (!online) Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) { Text("Offline — connect to Wi-Fi to reach your servers.", Modifier.padding(12.dp)) }
             if (servers.isEmpty()) EmptyState(Icons.Default.Dns, "No saved servers", "Add the address of a PC, NAS or router share, e.g. 192.168.1.100.")
             else LazyColumn {
                 items(servers, key = { it.id }) { s ->
@@ -83,10 +83,10 @@ fun NetworkScreen(onOpen: (fsId: String, dirId: String, title: String) -> Unit, 
                         trailingContent = {
                             Box {
                                 IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Actions for ${s.nickname}") }
-                                DropdownMenu(menu, { menu = false }) {
-                                    DropdownMenuItem({ Text("Test connection") }, { menu = false; vm.test(s) })
-                                    DropdownMenuItem({ Text("Edit") }, { menu = false; onEdit(s.id) })
-                                    DropdownMenuItem({ Text("Delete") }, { menu = false; confirm = s })
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    DropdownMenuItem(onClick = { menu = false; vm.test(s) }) { Text("Test connection") }
+                                    DropdownMenuItem(onClick = { menu = false; onEdit(s.id) }) { Text("Edit") }
+                                    DropdownMenuItem(onClick = { menu = false; confirm = s }) { Text("Delete") }
                                 }
                             }
                         },

@@ -87,7 +87,7 @@ fun HomeScreen(onOpen: (fsId: String, dirId: String, title: String) -> Unit, onA
                     Column(Modifier.padding(16.dp)) {
                         Text("Internal storage", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(8.dp))
-                        LinearProgressIndicator(progress = { if (total > 0) used.toFloat() / total else 0f }, Modifier.fillMaxWidth())
+                        LinearProgressIndicator(progress = if (total > 0) used.toFloat() / total else 0f, Modifier.fillMaxWidth())
                         Text(if (total > 0) "${formatSize(ctx, used)} used of ${formatSize(ctx, total)}" else "Usage unavailable", style = MaterialTheme.typography.bodySmall)
                     }
                 }

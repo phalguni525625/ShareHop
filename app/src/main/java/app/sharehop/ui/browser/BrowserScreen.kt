@@ -96,22 +96,22 @@ fun BrowserScreen(onBack: () -> Unit, onOpenDir: (fsId: String, dirId: String, t
                         IconButton(onClick = vm::cut) { Icon(Icons.Default.ContentCut, "Move") }
                         var more by remember { mutableStateOf(false) }
                         IconButton(onClick = { more = true }) { Icon(Icons.Default.MoreVert, "More actions") }
-                        DropdownMenu(more, { more = false }) {
+                        DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
                             val sel = vm.selectedEntries()
-                            if (isRemote) DropdownMenuItem({ Text("Download to phone…") }, { more = false; pickFolderDown.launch(null) })
+                            if (isRemote) DropdownMenuItem(onClick = { more = false; pickFolderDown.launch(null) }) { Text("Download to phone…") }
                             if (sel.size == 1) {
-                                DropdownMenuItem({ Text("Rename") }, { more = false; rename = sel[0] })
-                                DropdownMenuItem({ Text("Details") }, { more = false; vm.showDetails(sel[0]) })
-                                if (sel[0].name.endsWith(".zip", true)) DropdownMenuItem({ Text("Extract here") }, { more = false; vm.extract(sel[0]); vm.clearSelection() })
+                                DropdownMenuItem(onClick = { more = false; rename = sel[0] }) { Text("Rename") }
+                                DropdownMenuItem(onClick = { more = false; vm.showDetails(sel[0]) }) { Text("Details") }
+                                if (sel[0].name.endsWith(".zip", true)) DropdownMenuItem(onClick = { more = false; vm.extract(sel[0]); vm.clearSelection() }) { Text("Extract here") }
                                 vm.shareUri(sel[0])?.takeIf { !sel[0].isDirectory }?.let { uri ->
-                                    DropdownMenuItem({ Text("Share") }, {
+                                    DropdownMenuItem(onClick = {
                                         more = false
                                         ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(sel[0].mimeType ?: "*/*").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
-                                    })
+                                    }) { Text("Share") }
                                 }
                             }
-                            DropdownMenuItem({ Text("Create ZIP") }, { more = false; vm.zipSelection(); vm.clearSelection() })
-                            DropdownMenuItem({ Text("Delete") }, { more = false; confirmDelete = true })
+                            DropdownMenuItem(onClick = { more = false; vm.zipSelection(); vm.clearSelection() }) { Text("Create ZIP") }
+                            DropdownMenuItem(onClick = { more = false; confirmDelete = true }) { Text("Delete") }
                         }
                     },
                 )
@@ -131,14 +131,14 @@ fun BrowserScreen(onBack: () -> Unit, onOpenDir: (fsId: String, dirId: String, t
                         IconButton(onClick = { showSearch = true }) { Icon(Icons.Default.Search, "Search") }
                         IconButton(onClick = { vm.settings { it.copy(gridView = !it.gridView) } }) { Icon(if (s.gridView) Icons.Default.ViewList else Icons.Default.GridView, if (s.gridView) "List view" else "Grid view") }
                         IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.Sort, "Sort and filter") }
-                        DropdownMenu(sortMenu, { sortMenu = false }) {
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                             SortField.values().forEach { f ->
-                                DropdownMenuItem({ Text("Sort by ${f.name.lowercase()}" + if (s.sort.field == f) "  ✓" else "") }, { vm.settings { it.copy(sort = SortOptions(f, it.sort.ascending)) }; sortMenu = false })
+                                DropdownMenuItem(onClick = { vm.settings { it.copy(sort = SortOptions(f, it.sort.ascending)) }; sortMenu = false }) { Text("Sort by ${f.name.lowercase()}" + if (s.sort.field == f) "  ✓" else "") }
                             }
-                            DropdownMenuItem({ Text(if (s.sort.ascending) "Ascending  ✓" else "Descending  ✓") }, { vm.settings { it.copy(sort = it.sort.copy(ascending = !it.sort.ascending)) }; sortMenu = false })
-                            DropdownMenuItem({ Text(if (s.showHidden) "Hide hidden files" else "Show hidden files") }, { vm.settings { it.copy(showHidden = !it.showHidden) }; sortMenu = false })
-                            DropdownMenuItem({ Text(if (st.isFavorite) "Unpin this folder" else "Pin this folder") }, { vm.toggleFavorite(); sortMenu = false })
-                            DropdownMenuItem({ Text("Refresh") }, { vm.load(); sortMenu = false })
+                            DropdownMenuItem(onClick = { vm.settings { it.copy(sort = it.sort.copy(ascending = !it.sort.ascending)) }; sortMenu = false }) { Text(if (s.sort.ascending) "Ascending  ✓" else "Descending  ✓") }
+                            DropdownMenuItem(onClick = { vm.settings { it.copy(showHidden = !it.showHidden) }; sortMenu = false }) { Text(if (s.showHidden) "Hide hidden files" else "Show hidden files") }
+                            DropdownMenuItem(onClick = { vm.toggleFavorite(); sortMenu = false }) { Text(if (st.isFavorite) "Unpin this folder" else "Pin this folder") }
+                            DropdownMenuItem(onClick = { vm.load(); sortMenu = false }) { Text("Refresh") }
                         }
                     },
                 )
@@ -158,10 +158,10 @@ fun BrowserScreen(onBack: () -> Unit, onOpenDir: (fsId: String, dirId: String, t
         floatingActionButton = {
             if (!selecting && !showSearch) Box {
                 FloatingActionButton(onClick = { fabMenu = true }) { Icon(Icons.Default.Add, "Add") }
-                DropdownMenu(fabMenu, { fabMenu = false }) {
-                    DropdownMenuItem({ Text("New folder") }, { fabMenu = false; newFolder = true })
-                    DropdownMenuItem({ Text("Add files from phone…") }, { fabMenu = false; pickFiles.launch(arrayOf("*/*")) })
-                    DropdownMenuItem({ Text("Add folder from phone…") }, { fabMenu = false; pickFolderUp.launch(null) })
+                DropdownMenu(expanded = fabMenu, onDismissRequest = { fabMenu = false }) {
+                    DropdownMenuItem(onClick = { fabMenu = false; newFolder = true }) { Text("New folder") }
+                    DropdownMenuItem(onClick = { fabMenu = false; pickFiles.launch(arrayOf("*/*")) }) { Text("Add files from phone…") }
+                    DropdownMenuItem(onClick = { fabMenu = false; pickFolderUp.launch(null) }) { Text("Add folder from phone…") }
                 }
             }
         },

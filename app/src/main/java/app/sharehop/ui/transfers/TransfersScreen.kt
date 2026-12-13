@@ -71,7 +71,7 @@ fun JobCard(
             Text("To ${j.destLabel} · ${label(j.state)}", style = MaterialTheme.typography.bodySmall)
             if (!j.state.isFinished || j.state == JobState.COMPLETED_WITH_ERRORS) {
                 Spacer(Modifier.height(8.dp))
-                if (j.state == JobState.RUNNING && total <= 0) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator(progress = { frac }, Modifier.fillMaxWidth())
+                if (j.state == JobState.RUNNING && total <= 0) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator(progress = frac, Modifier.fillMaxWidth())
                 val speed = p?.bytesPerSecond?.takeIf { it > 0 }?.let { "${Formatter.formatShortFileSize(ctx, it)}/s" }
                 val eta = p?.etaSeconds?.let { " · ${it / 60}m ${it % 60}s left" } ?: ""
                 Text("${Formatter.formatShortFileSize(ctx, done)} of ${Formatter.formatShortFileSize(ctx, total)}" + (speed?.let { " · $it" } ?: "") + eta + " · ${p?.doneItems ?: j.doneItems}/${p?.totalItems ?: j.totalItems} files", style = MaterialTheme.typography.bodySmall)
