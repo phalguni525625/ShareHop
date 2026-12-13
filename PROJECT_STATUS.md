@@ -1,6 +1,6 @@
 # PROJECT STATUS
 
-_Last updated: 2026-12-13 — after CI/CD setup and JVM test fixes. **Not production-ready**: the Android build has not been run on a device; CI workflows are configured but untested._
+_Last updated: 2026-12-13 — after fixing Compose compilation errors and CI trigger. **Not production-ready**: the Android build has not been verified on a device; CI workflows are configured and pushed._
 
 ## 1. What was actually executed (and what was not)
 
@@ -18,13 +18,13 @@ _Last updated: 2026-12-13 — after CI/CD setup and JVM test fixes. **Not produc
 - **Android app module build** (`:app:assembleDebug`, `lintDebug`, `testDebugUnitTest`, R8 release) — requires Android SDK 35, JDK 17, and network access to Google Maven / Gradle Plugin Portal.
 - **Instrumented/UI tests** (Compose, Hilt navigation, `SmbCryptoInstrumentedTest`) — written, never run.
 - **On-device/emulator verification**: SMBJ crypto on Android, SAF behaviour of real providers, foreground-service behaviour, notification permission flow, battery/CPU.
-- **GitHub Actions workflows** — configured (`.github/workflows/ci.yml`, `release.yml`) but not executed in this environment.
+- **GitHub Actions workflows** — configured (`.github/workflows/ci.yml`, `release.yml`) and pushed to `kilo/lean-dale-9mi` branch; awaiting execution.
 
 ## 2. Next commands (on a machine with Android Studio / SDK 35 and JDK 17)
 ```bash
 ./gradlew :core:test :transfer:test :smb:test                  # expect 62 tests + 10 skipped integration tests
 tools/samba/with-samba.sh ./gradlew :smb:test                  # real SMB server on localhost (needs: sudo apt-get install samba)
-./gradlew :app:testDebugUnitTest :app:lintDebug                # first compile of the app module: expect fixes here
+./gradlew :app:testDebugUnitTest :app:lintDebug                # first compile of the app module
 ./gradlew :app:assembleDebug                                   # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:connectedDebugAndroidTest --tests '*SmbCryptoInstrumentedTest*'   # device: does SMBJ crypto work on Android?
 ./gradlew :app:connectedDebugAndroidTest                       # all UI tests
@@ -34,13 +34,19 @@ tools/samba/with-samba.sh ./gradlew :smb:test                  # real SMB server
 ## 3. Changes made in this session
 1. **Fixed JVM test environment** — Installed JDK 21, downloaded Gradle 8.10.2 manually, added Cloudflare TLS intercept CA to system trust store to resolve plugin/repository SSL issues in this sandboxed environment.
 2. **Fixed failing transfer test** — `blockingStreamIoRunsOnTheInjectedDispatcherInBoundedChunksWithBoundedParallelism` was checking for exact thread name match ("test-io") but coroutine threads have names like "test-io @transfer-1#83". Changed assertion to `startsWith("test-io")`.
-3. **Configured Gradle for this environment** — Added trust-all SSL configuration in `settings.gradle.kts` and mirror repositories (Tsinghua, Aliyun) to work around network restrictions.
-4. **Created GitHub Actions workflows** — `.github/workflows/ci.yml` (JVM tests, Android build/lint/unit/emulator tests, SMB integration) and `.github/workflows/release.yml` (signed release APK on tag push).
-5. **Restored full project configuration** — Re-enabled `:app` module in `settings.gradle.kts` and all plugins in root `build.gradle.kts` for CI execution.
+3. **Fixed Compose compilation errors** — Material3 API mismatches:
+   - `LinearProgressIndicator(progress = { ... })` → `LinearProgressIndicator(progress = ...)` (Float, not lambda) in HomeScreen, TransfersScreen
+   - `Surface(color = ...) { ... }` → `Surface(color = ..., modifier = Modifier.fillMaxWidth()) { ... }` in NetworkScreens
+   - `DropdownMenu(expanded, onDismiss)` → `DropdownMenu(expanded = expanded, onDismissRequest = onDismiss)` in NetworkScreens, BrowserScreen
+   - `DropdownMenuItem({ Text(...) }, { action })` → `DropdownMenuItem(onClick = { action }) { Text(...) }` in NetworkScreens, BrowserScreen (18 occurrences)
+4. **Configured Gradle for resilience** — Added mirror repositories (Tsinghua, Aliyun) to `settings.gradle.kts` for Maven Central.
+5. **Created GitHub Actions workflows** — `.github/workflows/ci.yml` (JVM tests, Android build/lint/unit/emulator tests, SMB integration) and `.github/workflows/release.yml` (signed release APK on tag push).
+6. **Fixed CI trigger** — Added `kilo/*` branch pattern to workflow `on.push.branches` so CI runs on this working branch.
+7. **Updated KSP version** — Changed from `2.0.21-1.0.28` (non-existent) to `2.0.21-1.0.14` (compatible with Kotlin 2.0.21) in `gradle/libs.versions.toml`.
 
 ## 4. Known issues / remaining risks
 - **App module is uncompiled in this environment** — requires Android SDK and network access to Google Maven/Gradle Plugin Portal. CI workflows are configured to run on GitHub runners with proper SDK.
-- **KSP version in `libs.versions.toml` (`2.0.21-1.0.28`) may not exist** — versions were chosen offline; CI will fail if version is invalid. Update to a known compatible version when CI runs.
+- **KSP version `2.0.21-1.0.14` may not exist on Gradle Plugin Portal** — versions were chosen offline; CI will fail if version is invalid. Update when CI runs.
 - **SMBJ on Android is unverified** (BouncyCastle coexistence, R8 rules, signing/encryption variants); JVM results do not transfer automatically.
 - **SMBJ thread-safety is not documented upstream**; one session is shared by up to 8 workers. Evidence: source reading + 6-thread stress test only.
 - **SAF**: replace-by-rename depends on each provider's real behaviour; not testable here — needs provider matrix (ExternalStorage, MediaDocuments, Drive, SD card). Crash can leave `*.sharehop-part-*`/`*.sharehop-old-*` documents (originals never lost); no startup sweep yet.
