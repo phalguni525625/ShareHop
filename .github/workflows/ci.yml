@@ -22,7 +22,7 @@ jobs:
           java-version: 21
           cache: gradle
       - name: Run JVM tests
-        run: ./gradlew -c settings-jvm.gradle.kts :core:test :transfer:test :smb:test --no-daemon
+        run: ./gradlew -c settings-jvm.gradle.kts -b build-jvm.gradle.kts :core:test :transfer:test :smb:test --no-daemon
 
   android-build:
     name: Android Build & Lint
@@ -136,4 +136,4 @@ jobs:
           SMB_TEST_REQUIRED: 1
         run: |
           export LC_ALL=C.UTF-8
-          ./gradlew -c settings-jvm.gradle.kts :smb:test --no-daemon
+          ./gradlew -c settings-jvm.gradle.kts -b build-jvm.gradle.kts :smb:test --no-daemon
