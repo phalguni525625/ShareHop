@@ -1,0 +1,11 @@
+# SMBJ / BouncyCastle reference classes that do not exist on Android (Kerberos/JGSS, JNDI, desktop security).
+-dontwarn org.ietf.jgss.**
+-dontwarn javax.security.auth.kerberos.**
+-dontwarn javax.naming.**
+-dontwarn sun.security.**
+-dontwarn org.slf4j.**
+-dontwarn net.engio.mbassy.**
+-keep class org.bouncycastle.** { *; }
+-keep class com.hierynomus.** { *; }
+-keep class com.rapid7.** { *; }
+-keepattributes Signature, InnerClasses, EnclosingMethod

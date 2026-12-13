@@ -1,0 +1,19 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes: { value: "Please do NOT paste passwords, server addresses you consider private, or file names from private shares." }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: Steps to reproduce and what you expected }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: "Device and Android version" }
+  - type: input
+    id: server
+    attributes: { label: "SMB server software (e.g. Samba 4.x, Windows 11, Synology DSM 7)" }
+  - type: textarea
+    id: logs
+    attributes: { label: Relevant error text (redacted) }

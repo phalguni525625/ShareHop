@@ -1,0 +1,16 @@
+# Reproducible SMB server for integration tests (NOT for production use).
+# Image choice is UNVERIFIED in the authoring sandbox; any Samba image exposing share "test" with the credentials below works.
+services:
+  samba:
+    image: dperson/samba:latest
+    command: >
+      -u "tester;testpass"
+      -s "test;/share;yes;no;no;tester;tester;tester"
+      -s "ro;/ro;yes;yes;no;tester"
+      -p
+    ports:
+      - "1445:445"
+    volumes:
+      - ./ro:/ro:ro
+    tmpfs:
+      - /share
