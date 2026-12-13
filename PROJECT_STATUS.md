@@ -42,11 +42,14 @@ tools/samba/with-samba.sh ./gradlew :smb:test                  # real SMB server
 4. **Configured Gradle for resilience** — Added mirror repositories (Tsinghua, Aliyun) to `settings.gradle.kts` for Maven Central.
 5. **Created GitHub Actions workflows** — `.github/workflows/ci.yml` (JVM tests, Android build/lint/unit/emulator tests, SMB integration) and `.github/workflows/release.yml` (signed release APK on tag push).
 6. **Fixed CI trigger** — Added `kilo/*` branch pattern to workflow `on.push.branches` so CI runs on this working branch.
-7. **Updated KSP version** — Changed from `2.0.21-1.0.28` (non-existent) to `2.0.21-1.0.14` (compatible with Kotlin 2.0.21) in `gradle/libs.versions.toml`.
+7. **Fixed KSP version (twice)**:
+   - First: `2.0.21-1.0.28` → `2.0.21-1.0.14` (wrong format, KSP1 style)
+   - Second: `2.0.20-1.0.13` → `2.0.20` (correct standalone KSP2 format, verified via GitHub releases)
+   - Kotlin downgraded from 2.0.21 → 2.0.20 to match KSP 2.0.20
 
 ## 4. Known issues / remaining risks
 - **App module is uncompiled in this environment** — requires Android SDK and network access to Google Maven/Gradle Plugin Portal. CI workflows are configured to run on GitHub runners with proper SDK.
-- **KSP version `2.0.21-1.0.14` may not exist on Gradle Plugin Portal** — versions were chosen offline; CI will fail if version is invalid. Update when CI runs.
+- **KSP version `2.0.20` (for Kotlin 2.0.20)** — verified to exist on Gradle Plugin Portal via GitHub releases. CI should resolve it on GitHub runners with full internet access.
 - **SMBJ on Android is unverified** (BouncyCastle coexistence, R8 rules, signing/encryption variants); JVM results do not transfer automatically.
 - **SMBJ thread-safety is not documented upstream**; one session is shared by up to 8 workers. Evidence: source reading + 6-thread stress test only.
 - **SAF**: replace-by-rename depends on each provider's real behaviour; not testable here — needs provider matrix (ExternalStorage, MediaDocuments, Drive, SD card). Crash can leave `*.sharehop-part-*`/`*.sharehop-old-*` documents (originals never lost); no startup sweep yet.
