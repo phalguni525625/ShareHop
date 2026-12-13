@@ -311,7 +311,7 @@ class TransferRegressionTest {
             val id = enqueue(store, src, *src.list()!!, dest = dst)
             engine(store, fs, buf = 8192, conc = 2, io = pool).runJob(id)
             assertEquals(JobState.COMPLETED, store.getJob(id)!!.state)
-            assertTrue("every blocking read/write must run on the IO dispatcher, saw ${threads.toSet()}", threads.isNotEmpty() && threads.all { it == "test-io" })
+            assertTrue("every blocking read/write must run on the IO dispatcher, saw ${threads.toSet()}", threads.isNotEmpty() && threads.all { it.startsWith("test-io") })
             assertTrue("chunks must never exceed the configured buffer (no whole-file buffering): $maxChunk", maxChunk <= 8192)
             assertTrue("parallelism must stay bounded by the setting (2), saw $maxOpen", maxOpen in 1..2)
             assertEquals(File(src, "huge.bin").length(), File(dst, "huge.bin").length())

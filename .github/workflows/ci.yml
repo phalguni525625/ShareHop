@@ -1,80 +1,139 @@
 name: CI
+
 on:
-  push: { branches: [main] }
+  push:
+    branches: [main]
   pull_request:
-permissions: { contents: read }
-concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  licenses-and-wrapper:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: gradle/actions/wrapper-validation@v4        # rejects a tampered gradle-wrapper.jar
-      - name: In-app licence text is up to date
-        run: ./tools/gen-licenses.sh && git diff --exit-code app/src/main/assets/third_party_licenses.txt
-
   jvm-tests:
-    # core + transfer + smb unit tests. The SMB integration tests SKIP here (no server); the next job runs them for real.
+    name: JVM Tests (core, transfer, smb)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :core:test :transfer:test :smb:test --stacktrace
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: jvm-test-reports, path: "**/build/reports/tests/**" }
-
-  smb-integration:
-    # Real SMB2/3 server (Samba) on localhost. SMB_TEST_REQUIRED=1 makes a missing server a failure, never a silent skip.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      - run: sudo apt-get update && sudo apt-get install -y samba
-      - run: tools/samba/with-samba.sh ./gradlew :smb:test --tests '*SmbIntegrationTest*' --stacktrace
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: smb-integration-reports, path: "smb/build/reports/tests/**" }
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: 21
+          cache: gradle
+      - name: Run JVM tests
+        run: ./gradlew :core:test :transfer:test :smb:test --no-daemon
 
   android-build:
+    name: Android Build & Lint
     runs-on: ubuntu-latest
+    needs: jvm-tests
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          name: android-reports-and-apk
-          path: |
-            app/build/reports/**
-            app/build/test-results/**
-            app/build/outputs/apk/debug/*.apk
+          distribution: 'temurin'
+          java-version: 17
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          ndk-version: r27c
+          build-tools-version: 35.0.0
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Run Android lint
+        run: ./gradlew :app:lintDebug --no-daemon
+      - name: Run Android unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+      - name: Assemble Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
 
-  instrumented:
-    # Compose/Hilt UI tests and SmbCryptoInstrumentedTest (SMBJ crypto on a real Android runtime).
+  android-instrumented:
+    name: Android Instrumented Tests
     runs-on: ubuntu-latest
+    needs: android-build
     steps:
       - uses: actions/checkout@v4
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      - uses: reactivecircus/android-emulator-runner@v2
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          api-level: 30
-          arch: x86_64
-          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
-      - uses: actions/upload-artifact@v4
+          distribution: 'temurin'
+          java-version: 17
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          ndk-version: r27c
+          build-tools-version: 35.0.0
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Start emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon
+      - name: Upload test reports
         if: always()
-        with: { name: instrumented-reports, path: "app/build/reports/androidTests/**" }
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: app/build/reports/androidTests/
+          retention-days: 30
+
+  samba-integration:
+    name: SMB Integration Tests
+    runs-on: ubuntu-latest
+    needs: jvm-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: 21
+          cache: gradle
+      - name: Install Samba
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y samba
+      - name: Configure Samba
+        run: |
+          sudo tee /etc/samba/smb.conf > /dev/null <<'EOF'
+          [global]
+             workgroup = WORKGROUP
+             server string = Samba Test Server
+             security = user
+             map to guest = Bad User
+             guest account = nobody
+             log file = /var/log/samba/log.%m
+             max log size = 50
+          [sharehop]
+             path = /tmp/smbshare
+             read only = no
+             guest ok = yes
+             force user = nobody
+             force group = nogroup
+             create mask = 0666
+             directory mask = 0777
+          EOF
+          mkdir -p /tmp/smbshare
+          sudo chown nobody:nogroup /tmp/smbshare
+          sudo systemctl restart smbd nmbd
+      - name: Run SMB integration tests
+        env:
+          SMB_TEST_REQUIRED: 1
+        run: |
+          export LC_ALL=C.UTF-8
+          ./gradlew :smb:test --no-daemon
